@@ -233,8 +233,8 @@ export const Cabecalho: React.FC<PropriedadesCabecalho> = ({ tela_atual, ao_muda
             )}
 
             {/* Telão: abre em aba nova, para o painel em uso não se perder.
-                Escondido para o Staff, dentro da tela do Staff e no próprio Telão. */}
-            {tela_atual !== 'staff' && tela_atual !== 'telao' && papel !== 'staff' && (
+                Disponível apenas para o Admin (escondido dentro da tela do Staff e no próprio Telão). */}
+            {papel === 'admin' && tela_atual !== 'staff' && tela_atual !== 'telao' && (
               <a
                 href="/telao"
                 target="_blank"

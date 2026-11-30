@@ -113,6 +113,21 @@ describe('Cabecalho - navegação', () => {
     // Assert
     expect(screen.queryByRole('link', { name: /telão/i })).not.toBeInTheDocument();
   });
+
+  it('não deve oferecer o Telão para o Avaliador nem sem papel definido', () => {
+    // Arrange / Act: avaliador pareado
+    const { unmount } = renderizar({ tela_atual: 'avaliador', papel: 'avaliador' });
+
+    // Assert
+    expect(screen.queryByRole('link', { name: /telão/i })).not.toBeInTheDocument();
+
+    // Arrange / Act: sem papel explícito (fallback padrão)
+    unmount();
+    renderizar({ tela_atual: 'login', papel: undefined });
+
+    // Assert
+    expect(screen.queryByRole('link', { name: /telão/i })).not.toBeInTheDocument();
+  });
 });
 
 describe('Cabecalho - preferências visuais', () => {
