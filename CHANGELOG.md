@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.1...v0.15.2) (2026-11-30)
+
+
+### Correções
+
+* **cabecalho:** restringir link do Telão apenas ao perfil Admin ([#140](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/issues/140)) ([6021208](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/commit/60212081ca42ba944b64fed99fb87891f47ac8b6))
+
 ## [0.15.1](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.0...v0.15.1) (2026-11-25)
 
 
