@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.3](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.2...v0.15.3) (2026-12-02)
+
+
+### Correções
+
+* **staff:** filtrar avaliadores pelo evento ativo na tela do Staff ([#143](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/issues/143)) ([5752d80](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/commit/5752d80566f0d9ce09801de4102ff15e9af70a87))
+
 ## [0.15.2](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.1...v0.15.2) (2026-11-30)
 
 
