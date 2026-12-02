@@ -27,10 +27,10 @@ Código: `src/features/avaliacao/components/TelaAvaliador.tsx`, `src/features/at
 **Avaliação em andamento no fim do horário:** se o avaliador tem trava ativa quando a janela fecha, ele pode concluir
 e enviar normalmente. Depois disso, novos sorteios ficam bloqueados e a tela mostra `"Avaliações Encerradas"`.
 
-**Ausência e conflito:** ao chegar ao estande, o avaliador pode marcar o projeto como **ausente** ou declarar
-**conflito** de interesse. O sistema grava `historico_impedimentos` (`tipo = 'ausencia'` ou `'conflito'`) por
-`fn_registrar_impedimento`, que só aceita o projeto em que o avaliador está (com trava), libera a trava e sorteia outro
-projeto. Esse projeto não volta a ser sorteado para o mesmo avaliador.
+**Ausência e conflito:** ao chegar ao estande, o avaliador pode marcar o projeto como **ausente** (mediante confirmação
+"Sim" / "Não" antes de registrar) ou declarar **conflito** de interesse. O sistema grava `historico_impedimentos`
+(`tipo = 'ausencia'` ou `'conflito'`) por `fn_registrar_impedimento`, que só aceita o projeto em que o avaliador está
+(com trava), libera a trava e sorteia outro projeto. Esse projeto não volta a ser sorteado para o mesmo avaliador.
 (`projetos.contagem_ausencia` é usado como critério de ordenação do sorteio, mas não é incrementado por esse fluxo.)
 
 ## Nota final

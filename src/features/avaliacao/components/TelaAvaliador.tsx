@@ -1003,6 +1003,15 @@ export const TelaAvaliador: React.FC<PropriedadesTelaAvaliador> = ({
       return;
     }
 
+    const confirmado = await confirmar({
+      titulo: 'Confirmar ausência no estande?',
+      mensagem:
+        'O projeto será registrado como ausente, você passará para o próximo sorteio e este projeto não voltará para você.',
+      rotuloConfirmar: 'Sim',
+      rotuloCancelar: 'Não',
+    });
+    if (!confirmado) return;
+
     setIsProcessing(true);
     set_status_presenca('ausente');
     const id_projeto = projeto_atual.id_projeto || projeto_atual.id;
