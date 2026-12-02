@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.4](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.3...v0.15.4) (2026-12-02)
+
+
+### Correções
+
+* **avaliacao:** exigir confirmacao antes de marcar projeto como ausente ([#145](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/issues/145)) ([f3c0bc1](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/commit/f3c0bc176729f4d4cb3b4035ff17d1939093d644))
+
 ## [0.15.3](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.2...v0.15.3) (2026-12-02)
 
 
