@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ProvedorAvisos } from '@/components/ui';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AtribuicaoForcada } from '@/features/atribuicoes';
 import { TelaAvaliador } from '@/features/avaliacao';
 import { GestorProjetos } from '@/features/projetos';
@@ -245,6 +245,7 @@ describe('Regras de Negócio: Cota Estrita, Sorteio, Auto-cadastro e De-Para', (
 
       // Act
       fireEvent.click(screen.getByRole('button', { name: /ausente/i }));
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim' }));
 
       // Assert
       await waitFor(() =>
