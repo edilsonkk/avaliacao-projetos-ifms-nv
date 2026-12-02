@@ -358,36 +358,13 @@ export const TelaStaff: React.FC = () => {
         set_projetos_lista(mapeados);
       }
 
-      // 4. Buscar Avaliadores (Usuários, Credenciamento, Bloqueios e Áreas)
-      const { data: usersData, error: errUsers } = await supabase
-        .from('usuarios')
-        .select('id_usuario, nome, email, papel')
-        .order('nome', { ascending: true });
-
-      if (errUsers) throw errUsers;
-
-      const avaliadoresUsers = (usersData || []).filter(
-        (u) => (u.papel || '').toUpperCase() === 'AVALIADOR'
-      );
-
-      // Consulta avaliadores_evento
-      let qAe = supabase
+      // 4. Buscar Avaliadores inscritos no evento ativo (Vínculo, Credenciamento, Bloqueios e Áreas)
+      const { data: aeData, error: errAe } = await supabase
         .from('avaliadores_evento')
-        .select('id_usuario, is_credenciado, id_evento, id_instituicao, instituicoes(nome_exibicao)');
-      if (idEvt) qAe = qAe.eq('id_evento', idEvt);
-      const { data: aeData } = await qAe;
+        .select('id_usuario, is_credenciado, id_evento, id_instituicao, instituicoes(nome_exibicao), usuarios!inner(nome, email, papel)')
+        .eq('id_evento', idEvt);
 
-      const aeMap = new Map<string, { is_credenciado: boolean; id_instituicao: string | null; nome_instituicao: string | null }>();
-      (aeData || []).forEach((row: any) => {
-        const instNome = Array.isArray(row.instituicoes)
-          ? row.instituicoes[0]?.nome_exibicao
-          : (row.instituicoes as any)?.nome_exibicao || null;
-        aeMap.set(row.id_usuario, {
-          is_credenciado: Boolean(row.is_credenciado),
-          id_instituicao: row.id_instituicao || null,
-          nome_instituicao: instNome,
-        });
-      });
+      if (errAe) throw errAe;
 
       // Consulta modalidades bloqueadas
       let qBloq = supabase.from('avaliador_modalidades_bloqueadas').select('id_usuario, id_evento, id_modalidade');
@@ -413,26 +390,34 @@ export const TelaStaff: React.FC = () => {
         areasMap.set(a.id_usuario, arr);
       });
 
-      // Unificação da lista de avaliadores
-      const avaliadoresMapeados: AvaliadorStaff[] = avaliadoresUsers.map((u) => {
-        const infoAe = aeMap.get(u.id_usuario);
-        const modsIds = bloqMap.get(u.id_usuario) || [];
-        const areasIds = areasMap.get(u.id_usuario) || [];
+      // Unificação da lista de avaliadores (apenas inscritos no evento ativo com papel AVALIADOR)
+      const avaliadoresMapeados: AvaliadorStaff[] = (aeData || [])
+        .map((row: any) => {
+          const usuario = Array.isArray(row.usuarios) ? row.usuarios[0] : row.usuarios;
+          return { row, usuario };
+        })
+        .filter(({ usuario }) => usuario && (usuario.papel || '').toUpperCase() === 'AVALIADOR')
+        .map(({ row, usuario }) => {
+          const instNome = Array.isArray(row.instituicoes)
+            ? row.instituicoes[0]?.nome_exibicao
+            : (row.instituicoes as any)?.nome_exibicao || null;
+          const modsIds = bloqMap.get(row.id_usuario) || [];
+          const areasIds = areasMap.get(row.id_usuario) || [];
 
-        return {
-          id_usuario: u.id_usuario,
-          nome: u.nome,
-          email: u.email,
-          papel: u.papel,
-          is_credenciado: Boolean(infoAe?.is_credenciado),
-          id_instituicao: infoAe?.id_instituicao || null,
-          nome_instituicao: infoAe?.nome_instituicao || null,
-          modalidades_bloqueadas: modsIds,
-          nomes_modalidades_bloqueadas: modsIds.map((id) => mapaModalidades.get(id) || 'Modalidade'),
-          areas: areasIds,
-          nomes_areas: areasIds.map((id) => mapaAreas.get(id) || 'Área'),
-        };
-      });
+          return {
+            id_usuario: row.id_usuario,
+            nome: usuario.nome,
+            email: usuario.email,
+            papel: usuario.papel,
+            is_credenciado: Boolean(row.is_credenciado),
+            id_instituicao: row.id_instituicao || null,
+            nome_instituicao: instNome,
+            modalidades_bloqueadas: modsIds,
+            nomes_modalidades_bloqueadas: modsIds.map((id) => mapaModalidades.get(id) || 'Modalidade'),
+            areas: areasIds,
+            nomes_areas: areasIds.map((id) => mapaAreas.get(id) || 'Área'),
+          };
+        });
 
       set_avaliadores_lista(avaliadoresMapeados);
     } catch (errGeral: any) {

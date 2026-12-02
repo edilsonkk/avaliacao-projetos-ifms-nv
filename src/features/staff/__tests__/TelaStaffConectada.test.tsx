@@ -14,8 +14,26 @@ const ID_EVENTO = 'evt-1';
 const dados: Record<string, unknown> = {
   eventos: { id_evento: ID_EVENTO, nome_evento: 'FETEC' },
   projetos: [{ id_projeto: 'p-1', codigo_projeto: 'FETEC-001', titulo: 'Horta Inteligente', estande: 'A-1', corredor: 'A', expositores: 'Ana', is_check_in_realizado: false, id_instituicao: null }],
-  usuarios: [{ id_usuario: 'u-1', nome: 'Maria Souza', email: 'maria@ifms.edu.br', papel: 'AVALIADOR' }],
-  avaliadores_evento: [{ id_usuario: 'u-1', is_credenciado: true, id_evento: ID_EVENTO, id_instituicao: null }],
+  usuarios: [
+    { id_usuario: 'u-1', nome: 'Maria Souza', email: 'maria@ifms.edu.br', papel: 'AVALIADOR' },
+    { id_usuario: 'u-old', nome: 'Carlos Evento Anterior', email: 'carlos@ifms.edu.br', papel: 'AVALIADOR' },
+  ],
+  avaliadores_evento: [
+    {
+      id_usuario: 'u-1',
+      is_credenciado: true,
+      id_evento: ID_EVENTO,
+      id_instituicao: null,
+      usuarios: { nome: 'Maria Souza', email: 'maria@ifms.edu.br', papel: 'AVALIADOR' },
+    },
+    {
+      id_usuario: 'u-staff',
+      is_credenciado: true,
+      id_evento: ID_EVENTO,
+      id_instituicao: null,
+      usuarios: { nome: 'Sara Staff', email: 'sara@ifms.edu.br', papel: 'STAFF' },
+    },
+  ],
 };
 
 const mockarTabelas = () => {
@@ -108,5 +126,19 @@ describe('TelaStaff conectada ao banco', () => {
     expect(tabelas).not.toContain('projetos');
     expect(tabelas).not.toContain('avaliadores_evento');
     dados.eventos = eventoAtivo;
+  });
+
+  it('deve listar apenas avaliadores vinculados ao evento ativo, ignorando eventos anteriores e staff', async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<TelaStaff />);
+
+    // Act
+    await user.click(await screen.findByRole('button', { name: /credenciar avaliadores/i }));
+
+    // Assert
+    expect(await screen.findByText('Maria Souza')).toBeInTheDocument();
+    expect(screen.queryByText('Carlos Evento Anterior')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sara Staff')).not.toBeInTheDocument();
   });
 });

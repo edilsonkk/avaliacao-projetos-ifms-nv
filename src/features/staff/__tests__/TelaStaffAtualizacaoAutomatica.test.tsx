@@ -12,7 +12,13 @@ vi.mock('@/lib/supabase', () => ({
 const ID_EVENTO = 'evt-1';
 const MARIA = { id_usuario: 'u-1', nome: 'Maria Souza', email: 'maria@ifms.edu.br', papel: 'AVALIADOR' };
 const JOAO = { id_usuario: 'u-2', nome: 'João Autocadastrado', email: 'joao@ifms.edu.br', papel: 'AVALIADOR' };
-const vinculo = (id: string) => ({ id_usuario: id, is_credenciado: true, id_evento: ID_EVENTO, id_instituicao: null });
+const vinculo = (usuario: typeof MARIA) => ({
+  id_usuario: usuario.id_usuario,
+  is_credenciado: true,
+  id_evento: ID_EVENTO,
+  id_instituicao: null,
+  usuarios: { nome: usuario.nome, email: usuario.email, papel: usuario.papel },
+});
 
 /** Trocado entre as cargas para simular o autocadastro feito em outro aparelho. */
 let dados: Record<string, unknown>;
@@ -42,7 +48,7 @@ describe('TelaStaff - atualização automática da lista', () => {
       eventos: { id_evento: ID_EVENTO, nome_evento: 'FETEC' },
       projetos: [],
       usuarios: [MARIA],
-      avaliadores_evento: [vinculo('u-1')],
+      avaliadores_evento: [vinculo(MARIA)],
     };
     mockarTabelas();
     vi.mocked(supabase.rpc).mockImplementation(() => Promise.resolve({ data: [], error: null }) as never);
@@ -65,7 +71,7 @@ describe('TelaStaff - atualização automática da lista', () => {
 
     // Act: o avaliador se cadastra pelo QR Code em outro aparelho
     dados.usuarios = [MARIA, JOAO];
-    dados.avaliadores_evento = [vinculo('u-1'), vinculo('u-2')];
+    dados.avaliadores_evento = [vinculo(MARIA), vinculo(JOAO)];
     act(() => {
       vi.advanceTimersByTime(30_000);
     });
