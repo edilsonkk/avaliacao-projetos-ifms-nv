@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.5](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.4...v0.15.5) (2026-12-03)
+
+
+### Correções
+
+* **questionarios:** ocultar marca de voto popular em modelos e destacar erros e selo ([#147](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/issues/147)) ([d137473](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/commit/d137473daa206f5e317133a11ee4ca4b676d90be))
+
 ## [0.15.4](https://github.com/edilsonkk/avaliacao-projetos-ifms-nv/compare/v0.15.3...v0.15.4) (2026-12-02)
 
 
