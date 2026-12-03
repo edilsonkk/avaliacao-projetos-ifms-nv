@@ -477,17 +477,22 @@ export const GestorQuestionarios: React.FC<{
       }
       // A marca de voto popular vai por RPC própria: admin_salvar_questionario não muda de
       // assinatura, para não quebrar a versão anterior do front-end entre o db push e o deploy.
-      if (usos_em_edicao === 0) {
-        const alvo = idQuestionarioEdicao || (dadosSalvos as string | null);
-        if (alvo) {
-          const { error: erroMarca } = await supabase.rpc('admin_marcar_questionario_voto_popular', {
-            p_id_questionario: alvo,
-            p_is_voto_popular: is_voto_popular,
-          });
-          if (erroMarca) {
-            setErroQuest(`Questionário salvo, mas a marca de voto popular não foi gravada: ${tratarErroEscritaAdmin(erroMarca)}`);
-            return;
-          }
+      const alvo = idQuestionarioEdicao || (dadosSalvos as string | null);
+      if (!idQuestionarioEdicao && alvo) {
+        // Evita duplicar o questionário se a marcação falhar e o usuário tentar salvar de novo
+        setIdQuestionarioEdicao(alvo);
+      }
+      if (usos_em_edicao === 0 && alvo) {
+        const { error: erroMarca } = await supabase.rpc('admin_marcar_questionario_voto_popular', {
+          p_id_questionario: alvo,
+          p_is_voto_popular: is_voto_popular,
+        });
+        if (erroMarca) {
+          const msgErroMarca = `Questionário salvo, mas a marca de voto popular não foi gravada: ${tratarErroEscritaAdmin(erroMarca)}`;
+          setErroQuest(msgErroMarca);
+          await carregar_questionarios_existentes();
+          await avisar({ tipo: 'erro', titulo: 'Marca de voto popular não gravada', mensagem: msgErroMarca });
+          return;
         }
       }
 
@@ -572,7 +577,9 @@ export const GestorQuestionarios: React.FC<{
       set_perguntas_lista((prev) => [...prev.filter((p) => p.texto_pergunta.trim()), ...importacao.perguntas]);
       adicionarLog('success', `${importacao.perguntas.length} pergunta(s) anexada(s). Confira e clique em salvar.`);
     } else {
+      const manterVotoPopular = is_voto_popular;
       limpar_formulario();
+      set_is_voto_popular(manterVotoPopular);
       set_titulo_questionario(importacao.titulo);
       set_perguntas_lista(importacao.perguntas);
       adicionarLog('success', `Novo questionário "${importacao.titulo}" preparado. Confira e clique em salvar.`);
@@ -816,55 +823,57 @@ export const GestorQuestionarios: React.FC<{
           </div>
 
           {/* Marca de voto popular: define se as notas deste questionário correm por fora da
-              avaliação técnica. Não pode mudar depois do primeiro uso, senão notas já lançadas
-              trocariam de categoria e médias publicadas mudariam. */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
-            <div className="flex items-start gap-2">
-              <input
-                id="quest-voto-popular"
-                type="checkbox"
-                checked={is_voto_popular}
-                disabled={somenteTitulo || usos_em_edicao > 0}
-                onChange={(e) => set_is_voto_popular(e.target.checked)}
-                className="mt-0.5 w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer shrink-0 disabled:cursor-not-allowed"
-              />
-              <label htmlFor="quest-voto-popular" className="text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                Questionário de voto popular
-              </label>
-            </div>
-            <p className="text-xs text-slate-500">
-              As notas dele não entram na média técnica do projeto, não ocupam a cota de avaliações, não
-              acionam quarentena e não entram no ranking técnico: têm média, classificação e relatório
-              próprios.
-            </p>
-
-            {/* Marca errada na criação prendia o conserto: ela não mudava por haver avaliações, e as
-                avaliações só mudariam com ela. A reclassificação troca as duas juntas, com confirmação
-                e registro na trilha — a caixa acima continua travada de propósito. */}
-            {usos_em_edicao > 0 && (
-              <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                <p className="text-xs text-slate-500">
-                  Este questionário já foi usado em <strong>{usos_em_edicao} avaliação(ões)</strong>, então a marca
-                  não muda sozinha: trocá-la reclassifica nota já lançada e altera média publicada. Se a marca nasceu
-                  errada, reclassifique — o questionário e as avaliações dele mudam juntos, e a correção fica na
-                  trilha de auditoria.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleReclassificarVotoPopular}
-                  disabled={reclassificando}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                >
-                  {reclassificando ? (
-                    <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <RefreshCw aria-hidden="true" className="w-4 h-4" />
-                  )}
-                  {is_voto_popular ? 'Reclassificar como nota técnica' : 'Reclassificar como voto popular'}
-                </button>
+              avaliação técnica. Só existe em questionários do evento (modelos não guardam essa
+              marca) e não pode mudar depois do primeiro uso. */}
+          {!modelo_edicao && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div className="flex items-start gap-2">
+                <input
+                  id="quest-voto-popular"
+                  type="checkbox"
+                  checked={is_voto_popular}
+                  disabled={somenteTitulo || usos_em_edicao > 0}
+                  onChange={(e) => set_is_voto_popular(e.target.checked)}
+                  className="mt-0.5 w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer shrink-0 disabled:cursor-not-allowed"
+                />
+                <label htmlFor="quest-voto-popular" className="text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
+                  Questionário de voto popular
+                </label>
               </div>
-            )}
-          </div>
+              <p className="text-xs text-slate-500">
+                As notas dele não entram na média técnica do projeto, não ocupam a cota de avaliações, não
+                acionam quarentena e não entram no ranking técnico: têm média, classificação e relatório
+                próprios.
+              </p>
+
+              {/* Marca errada na criação prendia o conserto: ela não mudava por haver avaliações, e as
+                  avaliações só mudariam com ela. A reclassificação troca as duas juntas, com confirmação
+                  e registro na trilha — a caixa acima continua travada de propósito. */}
+              {usos_em_edicao > 0 && (
+                <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                  <p className="text-xs text-slate-500">
+                    Este questionário já foi usado em <strong>{usos_em_edicao} avaliação(ões)</strong>, então a marca
+                    não muda sozinha: trocá-la reclassifica nota já lançada e altera média publicada. Se a marca nasceu
+                    errada, reclassifique — o questionário e as avaliações dele mudam juntos, e a correção fica na
+                    trilha de auditoria.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleReclassificarVotoPopular}
+                    disabled={reclassificando}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                  >
+                    {reclassificando ? (
+                      <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <RefreshCw aria-hidden="true" className="w-4 h-4" />
+                    )}
+                    {is_voto_popular ? 'Reclassificar como nota técnica' : 'Reclassificar como voto popular'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </fieldset>
 
         <fieldset className="space-y-4">
@@ -1049,10 +1058,16 @@ export const GestorQuestionarios: React.FC<{
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {questionarios_salvos.map((quest) => (
               <li key={quest.id_questionario} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 space-y-1">
-                <h4 className="font-extrabold text-slate-900 dark:text-white leading-snug">{quest.titulo}</h4>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 className="font-extrabold text-slate-900 dark:text-white leading-snug">{quest.titulo}</h4>
+                  {quest.is_voto_popular && (
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800">
+                      Voto popular
+                    </span>
+                  )}
+                </div>
                 <p className="text-slate-500 text-[11px]">
                   Notas de {quest.escala_minima} a {quest.escala_maxima} · {quest.total_perguntas} pergunta(s)
-                  {quest.is_voto_popular && ' · voto popular'}
                 </p>
                 <div className="flex gap-2 pt-1 flex-wrap">
                   <button
