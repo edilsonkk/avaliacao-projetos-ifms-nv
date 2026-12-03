@@ -379,5 +379,72 @@ describe('GestorQuestionarios', () => {
       await waitFor(() => expect(screen.getByLabelText('Título')).toHaveValue('feira 2026'));
       expect(screen.getByLabelText('Texto da pergunta 2')).toHaveValue('Inovação');
     });
+
+    it('deve preservar a marca de voto popular ao importar perguntas para um questionário novo', async () => {
+      // Arrange
+      const user = userEvent.setup();
+      renderizar();
+      await screen.findByText('Pesquisa Aplicada');
+      await user.click(screen.getByRole('checkbox', { name: /questionário de voto popular/i }));
+      const csv = 'pergunta\nGostei do projeto\n';
+
+      // Act
+      await user.upload(screen.getByLabelText('Arquivo de perguntas (.xlsx ou .csv)'), new File([csv], 'voto_popular.csv', { type: 'text/csv' }));
+
+      // Assert
+      await waitFor(() => expect(screen.getByLabelText('Título')).toHaveValue('voto popular'));
+      expect(screen.getByRole('checkbox', { name: /questionário de voto popular/i })).toBeChecked();
+    });
+  });
+
+  it('não deve exibir a opção de voto popular ao criar um modelo', async () => {
+    // Arrange
+    const user = userEvent.setup();
+    renderizar();
+    await screen.findByText('Pesquisa Aplicada');
+
+    // Act
+    await user.click(screen.getByRole('button', { name: /novo modelo/i }));
+
+    // Assert
+    expect(screen.queryByRole('checkbox', { name: /questionário de voto popular/i })).not.toBeInTheDocument();
+  });
+
+  it('deve destacar voto popular na listagem e avisar se a marcação falhar após criar o questionário', async () => {
+    // Arrange
+    const user = userEvent.setup();
+    dados.questionarios = [
+      { id_questionario: 'q-1', titulo: 'Pesquisa Aplicada', escala_minima: 0, escala_maxima: 10, is_voto_popular: false, perguntas_questionario: [{ count: 2 }] },
+      { id_questionario: 'q-2', titulo: 'Público Geral', escala_minima: 1, escala_maxima: 5, is_voto_popular: true, perguntas_questionario: [{ count: 1 }] },
+    ];
+    vi.mocked(supabase.rpc).mockImplementation(((nome: string) => {
+      if (nome === 'fn_avaliacoes_do_questionario') return Promise.resolve({ data: 0, error: null });
+      if (nome === 'admin_marcar_questionario_voto_popular') {
+        return Promise.resolve({ data: null, error: { code: 'P0001', message: 'Falha ao marcar voto popular.' } });
+      }
+      return Promise.resolve({ data: 'q-novo', error: null });
+    }) as never);
+
+    renderizar();
+    expect(await screen.findByText('Público Geral')).toBeInTheDocument();
+    expect(screen.getByText('Voto popular')).toBeInTheDocument();
+
+    // Act: tenta criar questionário marcado como voto popular, mas a RPC de marcação falha
+    await user.type(screen.getByLabelText('Título'), 'Voto Popular Novo');
+    await user.type(screen.getByLabelText('Texto da pergunta 1'), 'Nota geral');
+    await user.click(screen.getByRole('checkbox', { name: /questionário de voto popular/i }));
+    await user.click(screen.getByRole('button', { name: 'Salvar Questionário' }));
+
+    // Assert: diálogo de erro visível e questionário entra em modo edição com id retornado para não duplicar
+    const dialogo = await screen.findByRole('alertdialog');
+    expect(dialogo).toHaveTextContent(/marca de voto popular não foi gravada/i);
+    await user.click(within(dialogo).getByRole('button', { name: /entendi|ok|fechar/i }));
+
+    // Act: ao clicar em salvar novamente, envia p_id_questionario: 'q-novo' (não cria duplicado)
+    await user.click(screen.getByRole('button', { name: /salvar alterações/i }));
+    expect(supabase.rpc).toHaveBeenLastCalledWith('admin_marcar_questionario_voto_popular', {
+      p_id_questionario: 'q-novo',
+      p_is_voto_popular: true,
+    });
   });
 });
